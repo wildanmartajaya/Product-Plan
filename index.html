@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATH FIVe — Production Planner</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+  .app{max-width:1100px;margin:0 auto;padding:1.5rem}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-logo{width:36px;height:36px;background:#1a1a1a;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;letter-spacing:0.5px}
+  .brand-name{font-size:16px;font-weight:600;color:#1a1a1a}
+  .brand-sub{font-size:12px;color:#888}
+  .btn-add{display:flex;align-items:center;gap:6px;padding:9px 16px;background:#1a1a1a;border:none;border-radius:8px;font-size:13px;cursor:pointer;color:#fff;font-weight:500}
+  .btn-add:hover{background:#333}
+  .tabs{display:flex;gap:2px;margin-bottom:1.5rem;border-bottom:1px solid #e5e5e5;background:transparent}
+  .tab{padding:10px 18px;font-size:13px;cursor:pointer;border:none;border-bottom:2px solid transparent;color:#888;background:none;font-weight:500;transition:all 0.15s}
+  .tab.active{color:#1a1a1a;border-bottom-color:#1a1a1a}
+  .tab:hover:not(.active){color:#555}
+  .section{display:none}
+  .section.active{display:block}
+
+  /* Product cards */
+  .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:1.5rem}
+  .prod-card{background:#fff;border:1px solid #ebebeb;border-radius:12px;overflow:hidden;position:relative;transition:box-shadow 0.15s}
+  .prod-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.08)}
+  .prod-img{width:100%;height:150px;object-fit:cover;display:block}
+  .prod-img-placeholder{width:100%;height:150px;background:#f5f5f3;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#bbb;font-size:12px;gap:6px}
+  .prod-info{padding:12px}
+  .prod-name{font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:2px;line-height:1.4}
+  .prod-code{font-size:11px;color:#999;margin-bottom:8px;font-family:'SF Mono',monospace}
+  .prod-badge{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600}
+  .badge-PACE{background:#dbeafe;color:#1e40af}
+  .badge-FLOW{background:#dcfce7;color:#166534}
+  .badge-LIFT{background:#fee2e2;color:#991b1b}
+  .badge-DAILY{background:#ede9fe;color:#5b21b6}
+  .prod-del{position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.45);border:none;border-radius:6px;color:#fff;width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;transition:background 0.15s}
+  .prod-del:hover{background:rgba(220,38,38,0.85)}
+  .prod-note{font-size:11px;color:#aaa;margin-top:5px;font-style:italic}
+
+  /* Form */
+  .form-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center}
+  .form-overlay.open{display:flex}
+  .form-card{background:#fff;border-radius:16px;padding:1.5rem;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+  .form-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+  .form-title{font-size:15px;font-weight:600;color:#1a1a1a}
+  .btn-close{background:none;border:none;cursor:pointer;color:#888;font-size:20px;line-height:1;padding:2px}
+  .form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .form-group label{font-size:12px;color:#666;font-weight:500}
+  .form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 12px;border:1px solid #e0e0e0;border-radius:8px;font-size:13px;color:#1a1a1a;background:#fff;outline:none;transition:border-color 0.15s}
+  .form-group input:focus,.form-group select:focus{border-color:#1a1a1a}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .upload-area{border:1.5px dashed #d0d0d0;border-radius:10px;padding:1.5rem;text-align:center;cursor:pointer;color:#aaa;font-size:13px;position:relative;transition:border-color 0.15s;background:#fafafa}
+  .upload-area:hover{border-color:#999;background:#f5f5f5}
+  .upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .upload-preview{width:100%;height:130px;object-fit:cover;border-radius:8px;display:block;margin-bottom:10px}
+  .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+  .btn-cancel{padding:9px 16px;font-size:13px;background:none;border:1px solid #e0e0e0;border-radius:8px;cursor:pointer;color:#666}
+  .btn-cancel:hover{background:#f5f5f5}
+  .btn-save{padding:9px 18px;font-size:13px;background:#1a1a1a;border:none;border-radius:8px;cursor:pointer;color:#fff;font-weight:500}
+  .btn-save:hover{background:#333}
+
+  /* Gantt */
+  .gantt-wrap{overflow-x:auto;border-radius:12px;border:1px solid #ebebeb;background:#fff}
+  .gantt-table{min-width:860px;width:100%;border-collapse:collapse}
+  .gantt-table th{font-size:11px;font-weight:600;color:#888;padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f0;background:#fafafa;text-transform:uppercase;letter-spacing:0.5px}
+  .gantt-table td{padding:6px 12px;border-bottom:1px solid #f5f5f5;font-size:12px;vertical-align:middle}
+  .gantt-table tr:last-child td{border-bottom:none}
+  .gantt-name{font-weight:600;color:#1a1a1a;white-space:nowrap}
+  .gantt-code{color:#aaa;font-family:'SF Mono',monospace;font-size:10px}
+  .gantt-bar-cell{padding:6px 8px}
+  .gantt-bar-row{display:flex;width:100%;height:22px;gap:1px}
+  .gantt-seg{height:100%;border-radius:2px}
+  .phase-legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:1rem}
+  .phase-pill{display:flex;align-items:center;gap:6px;font-size:12px;color:#555}
+  .phase-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+  /* Detail table */
+  .detail-wrap{overflow-x:auto;border-radius:12px;border:1px solid #ebebeb;background:#fff}
+  .detail-table{min-width:860px;width:100%;border-collapse:collapse;font-size:12px}
+  .detail-table th{font-size:11px;font-weight:600;color:#888;padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f0;background:#fafafa;text-transform:uppercase;letter-spacing:0.5px}
+  .detail-table td{padding:10px 12px;border-bottom:1px solid #f5f5f5;color:#1a1a1a;vertical-align:top}
+  .detail-table tr:last-child td{border-bottom:none}
+  .detail-table tr:hover td{background:#fafafa}
+  .phase-tag{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600;color:#fff}
+
+  /* Summary cards */
+  .summary-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem}
+  .summary-card{background:#fff;border:1px solid #ebebeb;border-radius:10px;padding:14px 16px}
+  .summary-label{font-size:11px;color:#888;margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px}
+  .summary-val{font-size:22px;font-weight:600;color:#1a1a1a}
+  .summary-sub{font-size:11px;color:#aaa;margin-top:2px}
+
+  .empty-state{text-align:center;padding:3rem;color:#bbb;font-size:14px}
+  .empty-state i{font-size:36px;display:block;margin-bottom:10px}
+
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+  .section-title{font-size:14px;font-weight:600;color:#1a1a1a}
+  .count-badge{font-size:12px;color:#888;background:#f0f0f0;padding:2px 10px;border-radius:20px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">ATH<br>5</div>
+      <div>
+        <div class="brand-name">ATH FIVe — Production Planner</div>
+        <div class="brand-sub">Kelola produk & timeline produksi</div>
+      </div>
+    </div>
+    <button class="btn-add" onclick="openForm()">
+      <i class="ti ti-plus"></i> Tambah Produk
+    </button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-label">Total Produk</div>
+      <div class="summary-val" id="stat-total">9</div>
+      <div class="summary-sub">artikel aktif</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Total Waktu</div>
+      <div class="summary-val">57</div>
+      <div class="summary-sub">hari per produk</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Total Fase</div>
+      <div class="summary-val">7</div>
+      <div class="summary-sub">fase produksi</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Sub-line</div>
+      <div class="summary-val" id="stat-subline">4</div>
+      <div class="summary-sub">PACE / FLOW / LIFT / DAILY</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('products',this)"><i class="ti ti-layout-grid"></i> Produk</button>
+    <button class="tab" onclick="switchTab('gantt',this)"><i class="ti ti-chart-gantt"></i> Gantt Chart</button>
+    <button class="tab" onclick="switchTab('detail',this)"><i class="ti ti-list-details"></i> Detail Fase</button>
+  </div>
+
+  <!-- Products -->
+  <div id="sec-products" class="section active">
+    <div class="section-header">
+      <div class="section-title">Daftar Artikel</div>
+      <span class="count-badge" id="prod-count">9 produk</span>
+    </div>
+    <div id="products-grid" class="products-grid"></div>
+    <div id="prod-empty" class="empty-state" style="display:none">
+      <i class="ti ti-shirt"></i>
+      Belum ada produk. Klik "Tambah Produk" untuk mulai.
+    </div>
+  </div>
+
+  <!-- Gantt -->
+  <div id="sec-gantt" class="section">
+    <div class="phase-legend" id="phase-legend"></div>
+    <div class="gantt-wrap">
+      <table class="gantt-table">
+        <thead>
+          <tr>
+            <th style="width:170px">Produk</th>
+            <th style="width:75px">Sub-line</th>
+            <th style="width:130px">Kode Artikel</th>
+            <th>Timeline — H+0 sampai H+57 (produksi paralel)</th>
+          </tr>
+        </thead>
+        <tbody id="gantt-body"></tbody>
+      </table>
+    </div>
+    <div id="gantt-empty" class="empty-state" style="display:none">
+      <i class="ti ti-chart-gantt"></i>
+      Tambahkan produk untuk melihat Gantt chart.
+    </div>
+  </div>
+
+  <!-- Detail -->
+  <div id="sec-detail" class="section">
+    <div class="detail-wrap">
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th>Produk</th>
+            <th>Fase</th>
+            <th>Mulai</th>
+            <th>Selesai</th>
+            <th>Durasi</th>
+            <th>Aktivitas Utama</th>
+            <th>PIC</th>
+          </tr>
+        </thead>
+        <tbody id="detail-body"></tbody>
+      </table>
+    </div>
+    <div id="detail-empty" class="empty-state" style="display:none">
+      <i class="ti ti-list-details"></i>
+      Tambahkan produk untuk melihat detail fase.
+    </div>
+  </div>
+</div>
+
+<!-- Modal Form -->
+<div class="form-overlay" id="form-overlay" onclick="closeFormOnOverlay(event)">
+  <div class="form-card">
+    <div class="form-header">
+      <div class="form-title"><i class="ti ti-shirt"></i> Tambah Artikel Baru</div>
+      <button class="btn-close" onclick="closeForm()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="upload-area" id="upload-area">
+      <img id="img-preview" class="upload-preview" style="display:none" alt="preview">
+      <div id="upload-placeholder">
+        <i class="ti ti-photo-up" style="font-size:28px;display:block;margin-bottom:6px;color:#ccc"></i>
+        <div>Upload foto design produk</div>
+        <div style="font-size:11px;margin-top:4px;color:#ccc">JPG, PNG, WebP</div>
+      </div>
+      <input type="file" accept="image/*" onchange="handleImg(this)">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nama Produk *</label>
+        <input type="text" id="inp-name" placeholder="e.g. Sport Hijab Active">
+      </div>
+      <div class="form-group">
+        <label>Sub-line *</label>
+        <select id="inp-sub">
+          <option>PACE</option>
+          <option>FLOW</option>
+          <option>LIFT</option>
+          <option>DAILY</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Kode Artikel *</label>
+        <input type="text" id="inp-kode" placeholder="e.g. ATH5-FLOW-HJ01">
+      </div>
+      <div class="form-group">
+        <label>Catatan</label>
+        <input type="text" id="inp-note" placeholder="e.g. Priority launch">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeForm()">Batal</button>
+      <button class="btn-save" onclick="addProduct()">Simpan Produk</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES=[
+  {name:"SAMPLING", dur:7,  start:0,  color:"#4A90D9"},
+  {name:"EVALUASI", dur:3,  start:7,  color:"#F5A623"},
+  {name:"REVISI",   dur:5,  start:10, color:"#E91E63"},
+  {name:"MATERIAL", dur:14, start:15, color:"#9C27B0"},
+  {name:"PRODUKSI", dur:21, start:29, color:"#4CAF50"},
+  {name:"QC",       dur:4,  start:50, color:"#00BCD4"},
+  {name:"DELIVERY", dur:3,  start:54, color:"#FF5722"},
+];
+const TOTAL=57;
+const ACTS={
+  SAMPLING:"Pembuatan pola, cutting, sewing sample pertama, fitting internal",
+  EVALUASI:"Review konstruksi, fitting model, evaluasi bahan & finishing",
+  REVISI:"Perbaikan pola sesuai feedback, pembuatan sample final",
+  MATERIAL:"Order bahan utama + aksesoris, QC material incoming",
+  PRODUKSI:"Mass production: cutting, sewing, finishing semua artikel",
+  QC:"Cek dimensi, jahitan, label, packing — reject produk defect",
+  DELIVERY:"Pengiriman ke gudang / fulfillment center, stock-in",
+};
+const PICS={
+  SAMPLING:"Tim Konveksi + Fadil (CD)",
+  EVALUASI:"Fadil (CD) + Pak Wildan",
+  REVISI:"Tim Konveksi + Fadil (CD)",
+  MATERIAL:"Procurement / Sourcing",
+  PRODUKSI:"Kepala Produksi",
+  QC:"QC Team",
+  DELIVERY:"Logistik / Gudang",
+};
+
+let products=[
+  {name:"Skirt Legging (Pleated)",    sub:"FLOW",  kode:"ATH5-FLOW-SL01", img:null, note:""},
+  {name:"Skirt Legging (Flared)",     sub:"FLOW",  kode:"ATH5-FLOW-SL02", img:null, note:""},
+  {name:"Woman Short (2-in-1)",       sub:"PACE",  kode:"ATH5-PACE-WS01", img:null, note:""},
+  {name:"Crop Tee",                   sub:"DAILY", kode:"ATH5-DLY-CT01",  img:null, note:""},
+  {name:"Fitted Tee (Short Sleeve)",  sub:"PACE",  kode:"ATH5-PACE-TS01", img:null, note:""},
+  {name:"Fitted Tee (Long Sleeve)",   sub:"PACE",  kode:"ATH5-PACE-TL01", img:null, note:""},
+  {name:"Atasan Basic (Long Sleeve)", sub:"DAILY", kode:"ATH5-DLY-AL01",  img:null, note:""},
+  {name:"Atasan Basic (Short Sleeve)",sub:"DAILY", kode:"ATH5-DLY-AS01",  img:null, note:""},
+  {name:"Atasan Basic (Tank)",        sub:"DAILY", kode:"ATH5-DLY-AT01",  img:null, note:""},
+];
+
+let pendingImg=null;
+
+function switchTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sec-'+id).classList.add('active');
+  if(id==='gantt')renderGantt();
+  if(id==='detail')renderDetail();
+  if(id==='products')renderProducts();
+}
+
+function openForm(){document.getElementById('form-overlay').classList.add('open');}
+function closeForm(){
+  document.getElementById('form-overlay').classList.remove('open');
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-kode').value='';
+  document.getElementById('inp-note').value='';
+  document.getElementById('img-preview').style.display='none';
+  document.getElementById('upload-placeholder').style.display='block';
+  pendingImg=null;
+}
+function closeFormOnOverlay(e){if(e.target===document.getElementById('form-overlay'))closeForm();}
+
+function handleImg(inp){
+  if(!inp.files[0])return;
+  const r=new FileReader();
+  r.onload=e=>{
+    pendingImg=e.target.result;
+    const prev=document.getElementById('img-preview');
+    prev.src=pendingImg;
+    prev.style.display='block';
+    document.getElementById('upload-placeholder').style.display='none';
+  };
+  r.readAsDataURL(inp.files[0]);
+}
+
+function addProduct(){
+  const name=document.getElementById('inp-name').value.trim();
+  const sub=document.getElementById('inp-sub').value;
+  const kode=document.getElementById('inp-kode').value.trim();
+  const note=document.getElementById('inp-note').value.trim();
+  if(!name){alert('Nama produk wajib diisi!');return;}
+  if(!kode){alert('Kode artikel wajib diisi!');return;}
+  products.push({name,sub,kode,img:pendingImg,note});
+  closeForm();
+  updateStats();
+  renderProducts();
+}
+
+function deleteProduct(i){
+  if(confirm('Hapus "'+products[i].name+'"?')){
+    products.splice(i,1);
+    updateStats();
+    renderProducts();
+  }
+}
+
+function updateStats(){
+  document.getElementById('stat-total').textContent=products.length;
+  const subs=new Set(products.map(p=>p.sub));
+  document.getElementById('stat-subline').textContent=subs.size;
+  document.getElementById('prod-count').textContent=products.length+' produk';
+}
+
+function renderProducts(){
+  const grid=document.getElementById('products-grid');
+  const empty=document.getElementById('prod-empty');
+  if(products.length===0){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=products.map((p,i)=>`
+    <div class="prod-card">
+      ${p.img
+        ?`<img class="prod-img" src="${p.img}" alt="${p.name}">`
+        :`<div class="prod-img-placeholder"><i class="ti ti-shirt" style="font-size:32px"></i><span>Belum ada foto</span></div>`}
+      <div class="prod-info">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-code">${p.kode}</div>
+        <span class="prod-badge badge-${p.sub}">${p.sub}</span>
+        ${p.note?`<div class="prod-note">${p.note}</div>`:''}
+      </div>
+      <button class="prod-del" onclick="deleteProduct(${i})" title="Hapus produk">
+        <i class="ti ti-x"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function renderGantt(){
+  document.getElementById('phase-legend').innerHTML=PHASES.map(p=>`
+    <div class="phase-pill">
+      <div class="phase-dot" style="background:${p.color}"></div>
+      ${p.name} (H+${p.start}–H+${p.start+p.dur-1})
+    </div>
+  `).join('');
+
+  const tbody=document.getElementById('gantt-body');
+  const empty=document.getElementById('gantt-empty');
+  if(products.length===0){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+
+  tbody.innerHTML=products.map(p=>{
+    const segs=Array.from({length:TOTAL+1},(_,d)=>{
+      const ph=PHASES.find(ph=>d>=ph.start&&d<ph.start+ph.dur);
+      return `<div class="gantt-seg" style="flex:1;background:${ph?ph.color:'#f0f0f0'}" title="${ph?ph.name+' H+'+d:''}"></div>`;
+    }).join('');
+    return `<tr>
+      <td><div class="gantt-name">${p.name}</div><div class="gantt-code">${p.kode}</div></td>
+      <td><span class="prod-badge badge-${p.sub}">${p.sub}</span></td>
+      <td class="gantt-code" style="font-size:11px">${p.kode}</td>
+      <td class="gantt-bar-cell"><div class="gantt-bar-row">${segs}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderDetail(){
+  const tbody=document.getElementById('detail-body');
+  const empty=document.getElementById('detail-empty');
+  if(products.length===0){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  let rows='';
+  products.forEach(p=>{
+    PHASES.forEach((ph,pi)=>{
+      rows+=`<tr>
+        ${pi===0?`<td rowspan="${PHASES.length}" style="border-right:1px solid #f0f0f0;vertical-align:top;padding-top:12px">
+          <div style="font-weight:600;font-size:12px">${p.name}</div>
+          <div style="font-size:10px;color:#aaa;font-family:monospace;margin-top:2px">${p.kode}</div>
+          <div style="margin-top:6px"><span class="prod-badge badge-${p.sub}">${p.sub}</span></div>
+        </td>`:''}
+        <td><span class="phase-tag" style="background:${ph.color}">${ph.name}</span></td>
+        <td>H+${ph.start}</td>
+        <td>H+${ph.start+ph.dur-1}</td>
+        <td style="font-weight:600">${ph.dur} hari</td>
+        <td style="color:#555;max-width:200px">${ACTS[ph.name]}</td>
+        <td style="color:#888;white-space:nowrap;font-size:11px">${PICS[ph.name]}</td>
+      </tr>`;
+    });
+  });
+  tbody.innerHTML=rows;
+}
+
+renderProducts();
+updateStats();
+</script>
+</body>
+</html>
